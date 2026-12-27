@@ -1,4 +1,5 @@
-# 🖼️ Multimodal Image Captioning — ResNet-50 Encoder + Transformer Decoder
+# Image captioning with ResNet-50 and a Transformer decoder
+
 
 [![CI](https://github.com/saumyadeepgain/multimodal-image-captioning/actions/workflows/ci.yml/badge.svg)](https://github.com/saumyadeepgain/multimodal-image-captioning/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.9%E2%80%933.13-3776AB?logo=python&logoColor=white)
@@ -6,20 +7,28 @@
 ![Ruff](https://img.shields.io/badge/lint-ruff-261230)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)
 
-Generates English captions for images with a **ResNet-50** visual encoder and a **Transformer
-decoder** that cross-attends over a 7×7 grid of image regions — and shows **where the model
-looked** for every word. Trained on **Flickr8k** (8,091 images × 5 captions).
+Generate an English caption and inspect how much attention each word assigns to the 49 image regions. The project includes training, evaluation, batch prediction and a Gradio interface.
 
-> Based on the idea of Xu et al., *Show, Attend and Tell* (2015), with a modern Transformer decoder.
-> A step-by-step engineering report of every design decision is in
-> [`docs/IMPROVEMENTS.pdf`](docs/IMPROVEMENTS.pdf).
+**Measured result.** In the [saved CPU benchmark](docs/benchmark_kv_cache.json), caching decoder keys and values reduced greedy decoding time for a batch of 16 images from **1,029 ms to 208 ms**, with identical output tokens. This measures inference speed. A trained Flickr8k checkpoint and held-out caption quality scores are still outstanding.
+
+[Training configuration](configs/default.yaml) · [Architecture report](docs/IMPROVEMENTS.pdf) · [Evaluation metrics](src/metrics.py) · [Inference](src/predict.py)
+
+## Try the model without downloading Flickr8k
+
+After installing the development dependencies, run these CPU checks with synthetic inputs.
+
+```bash
+python -m pytest -q tests/test_overfit_batch.py tests/test_metrics.py
+```
+
+The first test file checks whether the model can learn a tiny batch from pixels or cached features. The second checks scoring against reference implementations when installed. Incomplete candidate lists and missing reference groups now fail explicitly.
 
 ## ✨ Key features
 
 - **Model** — frozen ResNet-50 (optional layer4 fine-tuning) → 49 region tokens with learned 2-D
   positions → Pre-LN Transformer decoder; KV-cached greedy and **batched beam search**.
 - **Interpretability** — per-word cross-attention heat-maps with attention entropy.
-- **Fast training** — CNN features cached once per image (**~11× faster** epochs), AMP
+- **Fast training** — CNN features cached once per image (**10.8× faster** training steps in the CPU benchmark), AMP
   (bf16 / fp16 + `GradScaler`), gradient accumulation, warm-up + cosine LR, early stopping.
 - **Reproducible** — one typed YAML config (every key is also a CLI flag), seeded everything,
   config stored in each checkpoint, **bit-exact resume** after interruption.
@@ -157,37 +166,9 @@ The image is CPU-only by default (`python:3.12-slim` + CPU PyTorch). For CUDA, b
 
 ---
 
-## 📊 Results
+## Engineering results
 
-Fill these tables from `checkpoints/eval_results.json` (written by `make eval`) and
-`checkpoints/history.json`. Report the split, decoding settings and hardware with every number.
-
-### Benchmark (Flickr8k test split)
-
-| Model | Encoder | Decoding | BLEU-1 | BLEU-2 | BLEU-3 | BLEU-4 | METEOR | CIDEr | ROUGE-L | ms / image | Params (trainable) |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Xu et al. 2015, soft attention *(reference)* | VGG | beam | 67.0 | 44.8 | 29.9 | 19.5 | 18.9 | — | — | — | — |
-| **This repo** — 3-layer Transformer | ResNet-50, frozen | greedy | — | — | — | — | — | — | — | — | — |
-| **This repo** — 3-layer Transformer | ResNet-50, frozen | beam 3 | — | — | — | — | — | — | — | — | — |
-| **This repo** — 3-layer Transformer | ResNet-50, layer4 fine-tuned | beam 3 | — | — | — | — | — | — | — | — | — |
-
-<sub>Scores ×100. This repo uses a seeded random 80/10/10 split by image, not the Karpathy
-split, so comparisons with papers are indicative only. Hardware: ____ · batch size: ____.</sub>
-
-### Ablations (val split, beam 3)
-
-| # | Variant | Change vs. baseline | BLEU-4 | CIDEr | Δ CIDEr | Train time / epoch | Notes |
-|---|---|---|---|---|---|---|---|
-| 0 | **Baseline** | `configs/default.yaml` | — | — | 0.0 | — | |
-| 1 | Fine-tune CNN | `--train_CNN` | — | — | — | — | |
-| 2 | Decoder depth | `--num_layers 6` | — | — | — | — | |
-| 3 | Model width | `--embed_size 256` | — | — | — | — | |
-| 4 | No label smoothing | `--label_smoothing 0` | — | — | — | — | |
-| 5 | Tied embeddings | `--tie_weights` | — | — | — | — | |
-| 6 | Greedy decoding | `--beam 1` (evaluate) | — | — | — | — | |
-| 7 | Wider beam | `--beam 5` (evaluate) | — | — | — | — | |
-
-### Measured so far (no Flickr8k GPU run yet)
+The [timing records](docs/benchmark_results.json) and [synthetic ablation results](docs/ablation_results.json) cover different questions. Timing measures throughput. The synthetic task tests whether a change helps a small, controlled learning problem.
 
 **Speed, original code vs. this code** — CPU, 4 threads, batch 16, d=256
 ([`docs/benchmark_old_vs_new.py`](docs/benchmark_old_vs_new.py)):
@@ -206,6 +187,12 @@ measurable effect, reported as is).
 
 ---
 
+## Evaluate Flickr8k
+
+Keep the seeded 80/10/10 image split fixed. Train the default model, then compare greedy and beam search on validation images with the same checkpoint. Choose decoding settings before evaluating the held-out split. Save the metrics from `checkpoints/eval_results.json` alongside the split seed, beam width, hardware and batch size.
+
+For a controlled ablation, change one variable at a time, such as CNN fine-tuning, label smoothing or embedding tying. Report BLEU-4, CIDEr-D and ROUGE-L with latency. The test split here can differ from published splits.
+
 ## 🗂️ Project structure
 
 ```
@@ -223,7 +210,7 @@ measurable effect, reported as is).
 │   ├── attention_viz.py     # attention heat-maps + entropy
 │   ├── tracking.py          # TensorBoard / W&B
 │   └── utils.py             # seeding, device, logging, checkpoints
-├── tests/                   # 89 pytest tests (CPU, synthetic data, ~45 s)
+├── tests/                   # pytest tests (CPU, synthetic data, ~45 s)
 ├── notebooks/image_captioning.ipynb   # EDA, diagnostics, attention plots
 ├── docs/                    # IMPROVEMENTS.pdf, benchmarks, ablation
 ├── app.py                   # Gradio demo

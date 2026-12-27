@@ -52,6 +52,14 @@ def _sim(vh, vr, nh, nr, lh, lr, n_max, sigma):
     return out
 
 
+def _validate_pairs(hypotheses: Sequence, references: Sequence) -> None:
+    """Never silently drop an image via zip when scoring a partial decode."""
+    if len(hypotheses) != len(references):
+        raise ValueError("Expected exactly one candidate per image")
+    if not references or any(not group for group in references):
+        raise ValueError("Each image needs at least one reference caption")
+
+
 def cider_d(
     hypotheses: list[list[str]],
     references: list[list[list[str]]],
@@ -59,6 +67,7 @@ def cider_d(
     sigma: float = 6.0,
 ) -> tuple[float, list[float]]:
     """Corpus CIDEr-D. Returns ``(mean score, per-image scores)``."""
+    _validate_pairs(hypotheses, references)
     ref_counts = [[_ngrams(r, n_max) for r in refs] for refs in references]
     df: dict[tuple, float] = defaultdict(float)
     for refs in ref_counts:
@@ -91,6 +100,7 @@ def rouge_l(
     hypotheses: list[list[str]], references: list[list[list[str]]], beta: float = 1.2
 ) -> tuple[float, list[float]]:
     """ROUGE-L F-score as in coco-caption: max precision / recall over refs."""
+    _validate_pairs(hypotheses, references)
     scores = []
     for hyp, refs in zip(hypotheses, references):
         precs, recs = [], []

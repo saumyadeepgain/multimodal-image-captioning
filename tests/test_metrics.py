@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from src.metrics import cider_d
+from src.metrics import cider_d, rouge_l
 
 WORDS = "a dog man runs on the grass in red ball water boy jumps".split()
 
@@ -37,9 +37,20 @@ def test_cider_matches_pycocoevalcap():
 
 def test_rouge_matches_pycocoevalcap():
     Rouge = pytest.importorskip("pycocoevalcap.rouge.rouge").Rouge
-    from src.metrics import rouge_l
 
     hyps, refs = _corpus(2)
     gts = {i: [" ".join(r) for r in rs] for i, rs in enumerate(refs)}
     res = {i: [" ".join(h)] for i, h in enumerate(hyps)}
     assert rouge_l(hyps, refs)[0] == pytest.approx(Rouge().compute_score(gts, res)[0], rel=1e-6)
+
+
+@pytest.mark.parametrize("metric", [cider_d, rouge_l])
+def test_missing_predictions_do_not_shorten_evaluation(metric):
+    with pytest.raises(ValueError, match="one candidate"):
+        metric([["a"]], [[["a"]], [["b"]]])
+
+
+@pytest.mark.parametrize("metric", [cider_d, rouge_l])
+def test_missing_references_are_rejected(metric):
+    with pytest.raises(ValueError, match="reference caption"):
+        metric([["a"]], [[]])
