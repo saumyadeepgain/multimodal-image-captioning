@@ -41,14 +41,15 @@ def _vec(counts: Counter, df: dict[tuple, float], log_n_docs: float, n_max: int)
 
 
 def _sim(vh, vr, nh, nr, lh, lr, n_max, sigma):
-    delta = float(lh - lr)
+    ratio = float(lh - lr) / sigma
+    penalty = math.exp(-0.5 * ratio * ratio)
     out = [0.0] * n_max
     for n in range(n_max):
         for ng, val in vh[n].items():
             out[n] += min(val, vr[n].get(ng, 0.0)) * vr[n].get(ng, 0.0)  # clipped (CIDEr-D)
         if nh[n] != 0 and nr[n] != 0:
             out[n] /= nh[n] * nr[n]
-        out[n] *= math.e ** (-(delta**2) / (2 * sigma**2))
+        out[n] *= penalty
     return out
 
 
@@ -67,6 +68,10 @@ def cider_d(
     sigma: float = 6.0,
 ) -> tuple[float, list[float]]:
     """Corpus CIDEr-D. Returns ``(mean score, per-image scores)``."""
+    if isinstance(n_max, bool) or not isinstance(n_max, int) or n_max < 1:
+        raise ValueError("CIDEr n_max must be a positive integer")
+    if not math.isfinite(sigma) or sigma <= 0:
+        raise ValueError("CIDEr sigma must be finite and positive")
     _validate_pairs(hypotheses, references)
     ref_counts = [[_ngrams(r, n_max) for r in refs] for refs in references]
     df: dict[tuple, float] = defaultdict(float)
@@ -100,6 +105,8 @@ def rouge_l(
     hypotheses: list[list[str]], references: list[list[list[str]]], beta: float = 1.2
 ) -> tuple[float, list[float]]:
     """ROUGE-L F-score as in coco-caption: max precision / recall over refs."""
+    if not math.isfinite(beta) or beta <= 0:
+        raise ValueError("ROUGE beta must be finite and positive")
     _validate_pairs(hypotheses, references)
     scores = []
     for hyp, refs in zip(hypotheses, references):
@@ -109,5 +116,13 @@ def rouge_l(
             precs.append(lcs / len(hyp) if hyp else 0.0)
             recs.append(lcs / len(r) if r else 0.0)
         p, r = max(precs, default=0.0), max(recs, default=0.0)
-        scores.append(((1 + beta**2) * p * r) / (r + beta**2 * p) if p and r else 0.0)
+        if not p or not r:
+            scores.append(0.0)
+        elif beta > 1:
+            inv = 1 / beta
+            t = inv * inv
+            scores.append((1 + t) * p * r / (t * r + p))
+        else:
+            t = beta * beta
+            scores.append((1 + t) * p * r / (r + t * p))
     return sum(scores) / max(len(scores), 1), scores
