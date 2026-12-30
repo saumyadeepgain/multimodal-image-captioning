@@ -263,3 +263,7 @@ CPU PyTorch, and a Docker build on every push and pull request.
 4. Xiong et al., *On Layer Normalization in the Transformer Architecture* (2020)
 5. Vedantam et al., *CIDEr: Consensus-based Image Description Evaluation* (2015)
 6. Flickr8k — [Kaggle](https://www.kaggle.com/datasets/adityajn105/flickr8k)
+
+## Offline visual engineering evidence
+
+[Open the static evidence companion](docs/evaluation-evidence.html) locally in a browser. It displays the recorded CPU timing comparisons and KV-cache equivalence evidence only; no caption-quality claims, photos or model weights are included. `python -m unittest discover -s tests -p 'test_metric_contract.py' -v` validates the metric parameter guards and empty-candidate behavior without a GPU or model.

@@ -67,6 +67,10 @@ def cider_d(
     sigma: float = 6.0,
 ) -> tuple[float, list[float]]:
     """Corpus CIDEr-D. Returns ``(mean score, per-image scores)``."""
+    if isinstance(n_max, bool) or not isinstance(n_max, int) or n_max < 1:
+        raise ValueError("CIDEr n_max must be a positive integer")
+    if not math.isfinite(sigma) or sigma <= 0:
+        raise ValueError("CIDEr sigma must be finite and positive")
     _validate_pairs(hypotheses, references)
     ref_counts = [[_ngrams(r, n_max) for r in refs] for refs in references]
     df: dict[tuple, float] = defaultdict(float)
@@ -100,6 +104,8 @@ def rouge_l(
     hypotheses: list[list[str]], references: list[list[list[str]]], beta: float = 1.2
 ) -> tuple[float, list[float]]:
     """ROUGE-L F-score as in coco-caption: max precision / recall over refs."""
+    if not math.isfinite(beta) or beta <= 0:
+        raise ValueError("ROUGE beta must be finite and positive")
     _validate_pairs(hypotheses, references)
     scores = []
     for hyp, refs in zip(hypotheses, references):
