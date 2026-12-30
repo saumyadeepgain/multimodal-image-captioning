@@ -267,3 +267,7 @@ CPU PyTorch, and a Docker build on every push and pull request.
 ## Offline visual engineering evidence
 
 [Open the static evidence companion](docs/evaluation-evidence.html) locally in a browser. It displays the recorded CPU timing comparisons and KV-cache equivalence evidence only; no caption-quality claims, photos or model weights are included. `python -m unittest discover -s tests -p 'test_metric_contract.py' -v` validates the metric parameter guards and empty-candidate behavior without a GPU or model.
+
+### Local demo and checkpoint trust boundary
+
+The Gradio demo is intended for local evaluation (`python app.py --checkpoint checkpoints/best_model.pth`); do not use `--share` with personal, confidential, or third-party images. The optional `--share` flag creates a publicly reachable, unauthenticated demo link and is not a production deployment or a privacy control. Use only images you have permission to process. Gradio and the host may create temporary upload/output files; do not assume deletion or retention guarantees. Use only checkpoints you created yourself or obtained from a verified, trusted source. The loader uses `torch.load(weights_only=True)`, which limits deserialization risks but cannot guarantee safety against oversized or malformed checkpoint contents. No public upload endpoint, trained checkpoint, or live caption-quality result was validated in the portfolio evidence review.
