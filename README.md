@@ -1,8 +1,8 @@
 # Image captioning with ResNet-50 and a Transformer decoder
 
-[**Explore held-out captions and token attention**](https://saumyadeep-gain.onrender.com/models/caption.html) · [Training and evaluation notes](https://github.com/saumyadeepgain/feature-prioritization-engine/tree/main/studies/models)
+[**Explore held-out captions and token attention**](https://saumyadeep-gain.onrender.com/models/caption.html) · [Training and evaluation notes](https://github.com/saumyadeepgain/feature-prioritization-engine/blob/main/studies/validation.md)
 
-A small Flickr8k experiment used 320 training images, 64 validation images and 96 test images. The trained Transformer decoder produced BLEU-4 of 0.089 and CIDEr-D of 0.184. The experiment used a frozen ResNet-50 backbone. The separate CPU timing benchmark below measures decoder speed.
+The expanded Flickr8k run trained on 832 images and validated on 64. On the same 96 held-out images, BLEU-4 rose from 0.089 to 0.113, CIDEr-D from 0.184 to 0.332 and ROUGE-L from 0.334 to 0.391. The frozen ResNet-50 encoder and Transformer decoder used five reference captions per training image. The timing benchmark below measures decoder speed.
 
 
 [![CI](https://github.com/saumyadeepgain/multimodal-image-captioning/actions/workflows/ci.yml/badge.svg)](https://github.com/saumyadeepgain/multimodal-image-captioning/actions/workflows/ci.yml)
