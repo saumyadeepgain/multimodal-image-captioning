@@ -1,5 +1,9 @@
 # Image captioning with ResNet-50 and a Transformer decoder
 
+[**Explore held-out captions and token attention**](https://saumyadeep-gain.onrender.com/models/caption.html) · [Training and evaluation notes](https://github.com/saumyadeepgain/feature-prioritization-engine/tree/main/studies/models)
+
+A small Flickr8k experiment used 320 training images, 64 validation images and 96 test images. The trained Transformer decoder produced BLEU-4 of 0.089 and CIDEr-D of 0.184. The experiment used a frozen ResNet-50 backbone. The separate CPU timing benchmark below measures decoder speed.
+
 
 [![CI](https://github.com/saumyadeepgain/multimodal-image-captioning/actions/workflows/ci.yml/badge.svg)](https://github.com/saumyadeepgain/multimodal-image-captioning/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.9%E2%80%933.13-3776AB?logo=python&logoColor=white)
@@ -270,4 +274,4 @@ CPU PyTorch, and a Docker build on every push and pull request.
 
 ### Local demo and checkpoint trust boundary
 
-The Gradio demo is intended for local evaluation (`python app.py --checkpoint checkpoints/best_model.pth`); do not use `--share` with personal, confidential, or third-party images. The optional `--share` flag creates a publicly reachable, unauthenticated demo link and is not a production deployment or a privacy control. Use only images you have permission to process. Gradio and the host may create temporary upload/output files; do not assume deletion or retention guarantees. Use only checkpoints you created yourself or obtained from a verified, trusted source. The loader uses `torch.load(weights_only=True)`, which limits deserialization risks but cannot guarantee safety against oversized or malformed checkpoint contents. No public upload endpoint, trained checkpoint, or live caption-quality result was validated in the portfolio evidence review.
+The Gradio demo is intended for local evaluation (`python app.py --checkpoint checkpoints/best_model.pth`); do not use `--share` with personal, confidential, or third-party images. The optional `--share` flag creates a publicly reachable, unauthenticated demo link and is not a production deployment or a privacy control. Use only images you have permission to process. Gradio and the host may create temporary upload/output files; do not assume deletion or retention guarantees. Use only checkpoints you created yourself or obtained from a verified, trusted source. The loader uses `torch.load(weights_only=True)`, which limits deserialization risks but cannot guarantee safety against oversized or malformed checkpoint contents. The original review covered engineering checks only. The follow-up study above evaluates a trained decoder on held-out images. Inference remains local.
